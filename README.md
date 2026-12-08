@@ -178,7 +178,7 @@ dist/assets/index-CIJkaiyL.js       333.05 kB │ gzip: 107.94 kB
 
 I checked in the browser that `AgentPanel` is not requested on `/`, `/book` or `/my-parcels`, and is requested when `/agent` opens.
 
-The table compares the two commits named in it. Later commits added the admin role and redesigned the UI, so the current build is larger: main bundle 337.73 kB, `AgentPanel` chunk 5.11 kB. AgentPanel is still a separate, lazy-loaded chunk.
+The table compares the two commits named in it. Later commits added the admin role, redesigned the UI and added the logo, so the current build is larger: main bundle 342.31 kB (110.59 kB gzip), `AgentPanel` chunk 5.11 kB (1.69 kB gzip). AgentPanel is still a separate, lazy-loaded chunk.
 
 ---
 
