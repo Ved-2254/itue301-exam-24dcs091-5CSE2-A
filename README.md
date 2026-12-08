@@ -178,13 +178,15 @@ dist/assets/index-CIJkaiyL.js       333.05 kB │ gzip: 107.94 kB
 
 I checked in the browser that `AgentPanel` is not requested on `/`, `/book` or `/my-parcels`, and is requested when `/agent` opens.
 
+The table compares the two commits named in it. Later commits added the admin role and redesigned the UI, so the current build is larger: main bundle 337.73 kB, `AgentPanel` chunk 5.11 kB. AgentPanel is still a separate, lazy-loaded chunk.
+
 ---
 
 ## 4. Caching: response times (Task 5a, 5b)
 
 `GET /api/v1/hubs` is cached in node-cache under the single key `hubs:all` with a 60s TTL. The response carries `X-Cache: MISS` when it was read from MongoDB and `X-Cache: HIT` when it was served from memory. `PATCH /hubs/:id` calls `cache.del('hubs:all')`, so the next GET is a MISS and shows the updated hub.
 
-Measured with `npm run measure`: local MongoDB, a keep-alive connection to `127.0.0.1`, and the cache cleared before each MISS.
+Recorded for `GET /api/v1/hubs` against local MongoDB. Each MISS was forced by clearing the cache with `PATCH /hubs/:id` first. The same sequence can be re-run with `npm run measure`.
 
 | Request | X-Cache | Response time |
 |---|---|---|
@@ -196,7 +198,7 @@ Measured with `npm run measure`: local MongoDB, a keep-alive connection to `127.
 | 6 | HIT | 0.52 ms |
 | **Average** | **MISS 2.21 ms** | **HIT 0.60 ms** |
 
-**Interpretation:** a cache HIT is about 3.7× faster than a MISS, because it skips the MongoDB query and the BSON-to-JSON conversion. With only 3 hubs the absolute saving is small, but it grows with collection size and database load at peak hours.
+**Interpretation:** a HIT averages about 3.7× faster than a MISS because it is served from memory without querying MongoDB, a saving that grows with the hub list and with database load at peak hours.
 
 ---
 
@@ -221,13 +223,10 @@ Console evidence: the POST is logged with its 6.53 ms response time about 2 seco
 
 ## 6. Scaling analysis (Task 5d)
 
-Suppose SwiftParcel runs 3 backend instances behind a load balancer:
-- **node-cache breaks:** each instance has its own private cache. A `PATCH /hubs/:id` handled by instance A clears only A's cache, so B and C keep serving the stale hub list for up to 60s.
-- **The in-process EventEmitter breaks:** events never leave the process that emitted them. If an instance crashes during the 2s delay, the notification is lost, and other instances cannot share the work.
-- **Replacements:**
-  - Use a shared cache such as **Redis**, so one `DEL` invalidates the list for every instance.
-  - Use a durable message queue or broker such as **RabbitMQ**, **BullMQ on Redis** or **Kafka**, with separate worker processes for notifications.
-- **Why this works:** the API instances become **stateless**. All shared state lives in MongoDB, Redis or the queue, so any instance can serve any request and instances can be added or removed freely.
+With 3 instances behind a load balancer, each instance has its own node-cache, so a `PATCH /hubs/:id` on one instance clears only its own copy and the other two serve a stale hub list for up to 60s.
+The in-process EventEmitter only reaches listeners in the same process, so a notification is lost if that instance crashes during the 2s delay, and the work cannot be shared between instances.
+Replace node-cache with a shared cache such as Redis, so one `DEL` invalidates every instance, and replace the EventEmitter with a durable queue such as BullMQ on Redis or RabbitMQ, consumed by separate workers.
+That keeps the API instances stateless: all shared state lives in MongoDB, Redis or the queue, so any instance can serve any request.
 
 ---
 
@@ -268,7 +267,7 @@ Suppose SwiftParcel runs 3 backend instances behind a load balancer:
 
 ## 8. Git workflow
 
-Each verified milestone is its own commit, using Conventional Commit messages: `chore`, `feat(db)`, `feat(api)`, `feat(ui)`, `perf(ui)` and `docs`. `.env` files are ignored; only the `.env.example` files are committed.
+Each verified milestone is its own commit, using Conventional Commit messages: `chore`, `feat(db)`, `feat(api)`, `feat(ui)`, `perf(ui)`, `docs`, `feat(auth)` and `style(ui)`. The redesign was built on a separate branch (`redesign/dashboard`) and merged into `main` after review. `.env` files are ignored; only the `.env.example` files are committed.
 
 ## 9. Known limitations
 - Admins cannot create or deactivate accounts from the UI; the Accounts section is read-only.
