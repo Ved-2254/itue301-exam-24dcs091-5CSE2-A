@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api, { errorMessage } from '../services/api';
 import JourneyTrack from '../components/JourneyTrack';
+import Logo from '../components/Logo';
 
 const homeFor = (role) => (role === 'agent' || role === 'admin' ? '/agent' : '/my-parcels');
 
@@ -47,7 +48,9 @@ export default function LoginPage() {
     <div className="login">
       <section className="login__intro">
         <p className="login__brand">
-          <span className="login__mark" aria-hidden="true" />
+          <span className="login__mark" aria-hidden="true">
+            <Logo size={26} />
+          </span>
           SwiftParcel
         </p>
         <h1 className="login__headline">Book a parcel, then watch every hand&#8209;off.</h1>

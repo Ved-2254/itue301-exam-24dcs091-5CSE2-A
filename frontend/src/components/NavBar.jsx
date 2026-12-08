@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from './Icon';
+import Logo from './Logo';
 
 // Left icon rail on desktop, bottom tab bar on mobile. Uses Link/NavLink: no full-page reload.
 export default function NavBar() {
@@ -16,7 +17,7 @@ export default function NavBar() {
   return (
     <nav className="rail" aria-label="Main">
       <Link to="/" className="rail__brand" aria-label="SwiftParcel home">
-        <Icon name="parcel" size={24} />
+        <Logo size={26} />
       </Link>
 
       <div className="rail__links">

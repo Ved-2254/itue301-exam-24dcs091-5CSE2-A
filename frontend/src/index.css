@@ -662,10 +662,18 @@ select {
 }
 
 .login__mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   background: var(--amber);
+  color: var(--ink);
+}
+
+/* Logo tile in the top bar: only on mobile, where the rail (and its brand tile) becomes a tab bar. */
+.topbar__logo {
+  display: none;
 }
 
 .login__headline {
@@ -1306,6 +1314,17 @@ select {
     display: none;
   }
 
+  .topbar__logo {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--amber);
+    color: var(--ink);
+  }
+
   .rail__links {
     flex-direction: row;
   }
@@ -1328,6 +1347,7 @@ select {
   }
 
   .topbar__title {
+    margin-right: auto;
     font-size: var(--fs-lg);
   }
 
