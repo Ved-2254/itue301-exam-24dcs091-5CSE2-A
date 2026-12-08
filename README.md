@@ -269,8 +269,3 @@ That keeps the API instances stateless: all shared state lives in MongoDB, Redis
 
 Each verified milestone is its own commit, using Conventional Commit messages: `chore`, `feat(db)`, `feat(api)`, `feat(ui)`, `perf(ui)`, `docs`, `feat(auth)` and `style(ui)`. The redesign was built on a separate branch (`redesign/dashboard`) and merged into `main` after review. `.env` files are ignored; only the `.env.example` files are committed.
 
-## 9. Known limitations
-- Admins cannot create or deactivate accounts from the UI; the Accounts section is read-only.
-- The JWT is stored in `localStorage` for simplicity. In production, an httpOnly cookie would reduce XSS exposure.
-- No rate limiting on `/auth/login`. In production, add `express-rate-limit`.
-- The notification is simulated with a delay, and no real SMS is sent.
