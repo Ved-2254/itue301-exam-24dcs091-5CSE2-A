@@ -1,9 +1,12 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Icon from './Icon';
 
+// Left icon rail on desktop, bottom tab bar on mobile. Uses Link/NavLink: no full-page reload.
 export default function NavBar() {
-  const { token, role, customer, logout } = useAuth();
+  const { role, logout } = useAuth();
   const navigate = useNavigate();
+  const isStaff = role === 'agent' || role === 'admin';
 
   const handleLogout = () => {
     logout();
@@ -11,36 +14,36 @@ export default function NavBar() {
   };
 
   return (
-    <header className="navbar">
-      <div className="navbar__inner">
-        <Link to="/" className="brand">
-          Swift<span>Parcel</span>
-        </Link>
+    <nav className="rail" aria-label="Main">
+      <Link to="/" className="rail__brand" aria-label="SwiftParcel home">
+        <Icon name="parcel" size={24} />
+      </Link>
 
-        {token && (
-          <nav className="navbar__links" aria-label="Main">
-            {role === 'customer' && (
-              <>
-                <NavLink to="/book">Book a parcel</NavLink>
-                <NavLink to="/my-parcels">My parcels</NavLink>
-              </>
-            )}
-            {(role === 'agent' || role === 'admin') && (
-              <NavLink to="/agent">{role === 'admin' ? 'Admin panel' : 'Agent panel'}</NavLink>
-            )}
-          </nav>
+      <div className="rail__links">
+        {role === 'customer' && (
+          <>
+            <NavLink to="/my-parcels" className="rail__link">
+              <Icon name="list" />
+              <span>Parcels</span>
+            </NavLink>
+            <NavLink to="/book" className="rail__link">
+              <Icon name="plus" />
+              <span>Book</span>
+            </NavLink>
+          </>
         )}
-
-        {token && (
-          <div className="navbar__user">
-            <span className="mono">{customer?.email}</span>
-            <span className="role-tag">{role}</span>
-            <button type="button" className="btn btn--ghost" onClick={handleLogout}>
-              Log out
-            </button>
-          </div>
+        {isStaff && (
+          <NavLink to="/agent" className="rail__link">
+            <Icon name="route" />
+            <span>{role === 'admin' ? 'Admin' : 'Agent'}</span>
+          </NavLink>
         )}
       </div>
-    </header>
+
+      <button type="button" className="rail__link rail__logout" onClick={handleLogout}>
+        <Icon name="logout" />
+        <span>Log out</span>
+      </button>
+    </nav>
   );
 }

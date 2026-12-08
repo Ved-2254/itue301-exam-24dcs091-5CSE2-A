@@ -52,99 +52,114 @@ export default function BookParcelPage() {
 
   return (
     <div className="page">
-      <header className="page__head">
-        <h1 className="page__title">Book a parcel</h1>
-        <p className="muted">The charge is confirmed by the server when you book.</p>
-      </header>
-
       {booked && (
-        <div className="confirmation" role="status">
-          <span className="label">Booked: tracking ID</span>
-          <p className="confirmation__id">{booked.trackingId}</p>
-          <p>
-            ₹{booked.charge} · {booked.weightKg} kg to {booked.destinationCity}.{' '}
-            <Link to="/my-parcels">View in my parcels</Link>
-          </p>
-        </div>
+        <section className="module confirmation" role="status">
+          <div>
+            <p className="confirmation__title">Parcel booked for {booked.destinationCity}</p>
+            <p className="confirmation__id">{booked.trackingId}</p>
+            <p className="module__hint">
+              ₹{booked.charge} for {booked.weightKg} kg. Keep the tracking ID to follow it.
+            </p>
+          </div>
+          <Link to="/my-parcels" className="btn btn--secondary">
+            View my parcels
+          </Link>
+        </section>
       )}
 
-      <div className="book">
-        <form className="panel book__form" onSubmit={handleSubmit}>
-          <label className="field">
-            <span className="label">Origin hub</span>
-            <select name="originHubId" value={form.originHubId} onChange={update} required disabled={hubsLoading}>
-              <option value="">{hubsLoading ? 'Loading hubs…' : 'Select a hub'}</option>
-              {hubs.map((hub) => (
-                <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
-                  {hub.name}, {hub.city} {hub.isOperational ? '' : '(not operational)'}
-                </option>
+      <div className="split split--book">
+        <section className="module" aria-labelledby="book-title">
+          <h2 id="book-title" className="module__title">
+            Parcel details
+          </h2>
+          <p className="module__hint">The server confirms the final charge when you book.</p>
+
+          <form className="book-form" onSubmit={handleSubmit}>
+            <label className="field">
+              <span className="field__label">Origin hub</span>
+              <select name="originHubId" value={form.originHubId} onChange={update} required disabled={hubsLoading}>
+                <option value="">{hubsLoading ? 'Loading hubs…' : 'Select a hub'}</option>
+                {hubs.map((hub) => (
+                  <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
+                    {hub.name}, {hub.city} {hub.isOperational ? '' : '(not operational)'}
+                  </option>
+                ))}
+              </select>
+              {hubsError && <span className="field__error">{hubsError}</span>}
+            </label>
+
+            <label className="field">
+              <span className="field__label">Destination city</span>
+              <input name="destinationCity" value={form.destinationCity} onChange={update} required />
+            </label>
+
+            <label className="field">
+              <span className="field__label">Weight in kg</span>
+              <input
+                name="weightKg"
+                type="number"
+                min="0.1"
+                max="30"
+                step="0.1"
+                inputMode="decimal"
+                value={form.weightKg}
+                onChange={update}
+                required
+              />
+              <span className="field__hint">From 0.1 to 30 kg</span>
+            </label>
+
+            <fieldset className="field service">
+              <legend className="field__label">Service</legend>
+              {[
+                ['standard', 'Standard', 'Regular route'],
+                ['express', 'Express', '1.5× the standard charge'],
+              ].map(([value, title, note]) => (
+                <label key={value} className={`service__option ${form.serviceType === value ? 'is-active' : ''}`}>
+                  <input type="radio" name="serviceType" value={value} checked={form.serviceType === value} onChange={update} />
+                  <span>
+                    <span className="service__title">{title}</span>
+                    <span className="service__note">{note}</span>
+                  </span>
+                </label>
               ))}
-            </select>
-            {hubsError && <span className="field__error">{hubsError}</span>}
-          </label>
+            </fieldset>
 
-          <label className="field">
-            <span className="label">Destination city</span>
-            <input name="destinationCity" value={form.destinationCity} onChange={update} required />
-          </label>
+            {error && (
+              <p className="alert alert--error" role="alert">
+                {error}
+              </p>
+            )}
 
-          <label className="field">
-            <span className="label">Weight (kg)</span>
-            <input
-              name="weightKg"
-              type="number"
-              min="0.1"
-              max="30"
-              step="0.1"
-              inputMode="decimal"
-              value={form.weightKg}
-              onChange={update}
-              required
-            />
-            <span className="field__hint">Between 0.1 and 30 kg</span>
-          </label>
+            <button type="submit" className="btn btn--primary" disabled={submitting || hubsLoading}>
+              {submitting ? 'Booking…' : 'Book parcel'}
+            </button>
+          </form>
+        </section>
 
-          <fieldset className="field service">
-            <legend className="label">Service type</legend>
-            {['standard', 'express'].map((type) => (
-              <label key={type} className={`service__option ${form.serviceType === type ? 'is-active' : ''}`}>
-                <input type="radio" name="serviceType" value={type} checked={form.serviceType === type} onChange={update} />
-                <span>{type === 'express' ? 'Express (×1.5)' : 'Standard'}</span>
-              </label>
-            ))}
-          </fieldset>
-
-          {error && (
-            <p className="alert alert--error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="btn btn--primary btn--block" disabled={submitting || hubsLoading}>
-            {submitting ? 'Booking…' : 'Book parcel'}
-          </button>
-        </form>
-
-        <aside className="receipt" aria-live="polite">
-          <span className="label">Estimate</span>
-          <dl className="receipt__lines">
+        <aside className="module estimate" aria-live="polite" aria-labelledby="estimate-title">
+          <h2 id="estimate-title" className="module__title">
+            Estimate
+          </h2>
+          <p className="estimate__total">
+            <span className="estimate__label">Estimated charge: </span>
+            <strong>₹{estimate ?? '__'}</strong>
+          </p>
+          <dl className="estimate__lines">
             <div>
-              <dt>Base</dt>
-              <dd className="mono">₹{BASE_CHARGE}</dd>
+              <dt>Base charge</dt>
+              <dd>₹{BASE_CHARGE}</dd>
             </div>
             <div>
-              <dt>Weight {weightValid ? `${weight} kg × ₹${PER_KG}` : ''}</dt>
-              <dd className="mono">{weightValid ? `₹${PER_KG * weight}` : '—'}</dd>
+              <dt>{weightValid ? `${weight} kg × ₹${PER_KG}` : `Weight × ₹${PER_KG}`}</dt>
+              <dd>{weightValid ? `₹${PER_KG * weight}` : '–'}</dd>
             </div>
             <div>
               <dt>Service</dt>
-              <dd className="mono">{form.serviceType === 'express' ? `×${EXPRESS_MULTIPLIER}` : '×1'}</dd>
+              <dd>{form.serviceType === 'express' ? `×${EXPRESS_MULTIPLIER}` : '×1'}</dd>
             </div>
           </dl>
-          <p className="receipt__total">
-            Estimated charge: <strong className="mono">₹{estimate ?? '__'}</strong>
-          </p>
-          {!weightValid && form.weightKg !== '' && <p className="field__error">Weight must be 0.1–30 kg</p>}
+          {!weightValid && form.weightKg !== '' && <p className="field__error">Enter a weight from 0.1 to 30 kg.</p>}
         </aside>
       </div>
     </div>

@@ -1,4 +1,7 @@
+import JourneyTrack from './JourneyTrack';
+
 // Presentational only: receives data and an onCancel callback, never calls the API itself.
+// Colour map for the status pill.
 const STATUS_COLORS = {
   booked: 'blue',
   'in-transit': 'orange',
@@ -24,60 +27,48 @@ export default function ParcelCard({
   charge,
   onCancel,
   originHub,
-  bookedAt,
   busy = false,
 }) {
   const color = STATUS_COLORS[status] || 'grey';
 
   return (
-    <article className="waybill" aria-label={`Parcel ${trackingId}`}>
-      <header className="waybill__head">
-        <div>
-          <span className="label">Tracking ID</span>
-          <p className="waybill__id">{trackingId}</p>
-        </div>
-        <div className="waybill__tags">
-          {serviceType === 'express' && <span className="express-tag">Express</span>}
-          <span className={`status-pill status-pill--${color}`}>{STATUS_LABELS[status] || status}</span>
-        </div>
-      </header>
+    <article className="parcel-row" aria-label={`Parcel ${trackingId}`}>
+      <div className="parcel-row__identity">
+        <p className="parcel-row__dest">{destinationCity}</p>
+        <p className="parcel-row__id">{trackingId}</p>
+        {originHub && <p className="parcel-row__from">from {originHub.name}</p>}
+      </div>
 
-      <dl className="waybill__route">
+      <JourneyTrack status={status} />
+
+      <dl className="parcel-row__facts">
         <div>
-          <dt className="label">From</dt>
-          <dd>{originHub ? `${originHub.name}, ${originHub.city}` : '—'}</dd>
+          <dt>Weight</dt>
+          <dd>{weightKg} kg</dd>
         </div>
         <div>
-          <dt className="label">To</dt>
-          <dd className="waybill__dest">{destinationCity}</dd>
+          <dt>Service</dt>
+          <dd>
+            {serviceType === 'express' ? <span className="express-tag">Express</span> : 'Standard'}
+          </dd>
+        </div>
+        <div>
+          <dt>Charge</dt>
+          <dd className="parcel-row__charge">₹{charge}</dd>
         </div>
       </dl>
 
-      <dl className="waybill__facts">
-        <div>
-          <dt className="label">Weight</dt>
-          <dd className="mono">{weightKg} kg</dd>
-        </div>
-        <div>
-          <dt className="label">Service</dt>
-          <dd>{serviceType === 'express' ? 'Express' : 'Standard'}</dd>
-        </div>
-        <div>
-          <dt className="label">Charge</dt>
-          <dd className="mono waybill__charge">₹{charge}</dd>
-        </div>
-      </dl>
+      <div className="parcel-row__status">
+        <span className={`status-pill status-pill--${color}`}>{STATUS_LABELS[status] || status}</span>
+      </div>
 
-      {(bookedAt || status === 'booked') && (
-        <footer className="waybill__foot">
-          {bookedAt && <span className="muted">Booked {new Date(bookedAt).toLocaleString()}</span>}
-          {status === 'booked' && onCancel && (
-            <button type="button" className="btn btn--outline" onClick={() => onCancel(trackingId)} disabled={busy}>
-              {busy ? 'Cancelling…' : 'Cancel'}
-            </button>
-          )}
-        </footer>
-      )}
+      <div className="parcel-row__action">
+        {status === 'booked' && onCancel && (
+          <button type="button" className="btn btn--quiet" onClick={() => onCancel(trackingId)} disabled={busy}>
+            {busy ? 'Cancelling…' : 'Cancel'}
+          </button>
+        )}
+      </div>
     </article>
   );
 }

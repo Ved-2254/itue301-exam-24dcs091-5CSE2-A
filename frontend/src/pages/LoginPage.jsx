@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api, { errorMessage } from '../services/api';
+import JourneyTrack from '../components/JourneyTrack';
 
 const homeFor = (role) => (role === 'agent' || role === 'admin' ? '/agent' : '/my-parcels');
 
@@ -45,57 +46,61 @@ export default function LoginPage() {
   return (
     <div className="login">
       <section className="login__intro">
-        <h1 className="display">
-          Book it.
-          <br />
-          Track it.
-          <br />
-          Know where it is.
-        </h1>
-        <p className="lede">
-          SwiftParcel replaces the phone-and-spreadsheet desk. Book a parcel from any operational hub, see its
-          status the moment an agent moves it, and cancel while it is still at the counter.
+        <p className="login__brand">
+          <span className="login__mark" aria-hidden="true" />
+          SwiftParcel
         </p>
-        <ul className="rate-card" aria-label="Rate card">
-          <li>
-            <span className="label">Base</span>
-            <span className="mono">₹50</span>
-          </li>
-          <li>
-            <span className="label">Per kg</span>
-            <span className="mono">₹20</span>
-          </li>
-          <li>
-            <span className="label">Express</span>
-            <span className="mono">×1.5</span>
-          </li>
-        </ul>
+        <h1 className="login__headline">Book a parcel, then watch every hand&#8209;off.</h1>
+        <p className="login__lede">
+          Pick an operational hub, see the price before you confirm, and follow the parcel as agents move it toward
+          your door.
+        </p>
+
+        <JourneyTrack status="out-for-delivery" size="large" />
+
+        <dl className="login__rates">
+          <div>
+            <dt>Base charge</dt>
+            <dd>₹50</dd>
+          </div>
+          <div>
+            <dt>Per kilogram</dt>
+            <dd>₹20</dd>
+          </div>
+          <div>
+            <dt>Express</dt>
+            <dd>×1.5</dd>
+          </div>
+        </dl>
       </section>
 
-      <section className="panel login__form" aria-labelledby="auth-title">
-        <h2 id="auth-title" className="panel__title">
+      <section className="login__form" aria-labelledby="auth-title">
+        <h2 id="auth-title" className="module__title">
           {isRegister ? 'Create a customer account' : 'Log in'}
         </h2>
+        <p className="module__hint">
+          {isRegister ? 'Agents and admins get their accounts from SwiftParcel.' : 'Customers, agents and admins all log in here.'}
+        </p>
 
-        <form onSubmit={handleSubmit} noValidate={false}>
+        <form onSubmit={handleSubmit}>
           {isRegister && (
             <>
               <label className="field">
-                <span className="label">Full name</span>
+                <span className="field__label">Full name</span>
                 <input name="name" value={form.name} onChange={update} required autoComplete="name" />
               </label>
               <label className="field">
-                <span className="label">Phone</span>
+                <span className="field__label">Phone</span>
                 <input name="phone" value={form.phone} onChange={update} autoComplete="tel" inputMode="tel" />
               </label>
             </>
           )}
           <label className="field">
-            <span className="label">Email</span>
+            <span className="field__label">Email</span>
             <input name="email" type="email" value={form.email} onChange={update} required autoComplete="email" />
           </label>
           <label className="field">
-            <span className="label">Password</span>
+            <span className="field__label">Password</span>
             <input
               name="password"
               type="password"

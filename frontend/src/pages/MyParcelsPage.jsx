@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import JourneyTrack from '../components/JourneyTrack';
 import ParcelCard from '../components/ParcelCard';
 import { useAuth } from '../context/AuthContext';
 import api, { authHeader, errorMessage } from '../services/api';
@@ -59,74 +60,105 @@ export default function MyParcelsPage() {
   // Filtered at render time from the full array kept in state: no extra API call.
   const visible = filter === 'all' ? parcels : parcels.filter((p) => p.status === filter);
 
+  // Overview values, also derived at render time.
+  const latest = parcels[0];
+  const inProgress = parcels.filter((p) => ['booked', 'in-transit', 'out-for-delivery'].includes(p.status)).length;
+  const delivered = parcels.filter((p) => p.status === 'delivered').length;
+  const spent = parcels.filter((p) => p.status !== 'cancelled').reduce((sum, p) => sum + p.charge, 0);
+
   return (
     <div className="page">
-      <header className="page__head page__head--split">
-        <div>
-          <h1 className="page__title">My parcels</h1>
-          {!loading && !error && (
-            <p className="muted">
-              {visible.length} of {parcels.length} shown
-            </p>
-          )}
-        </div>
-        <label className="field field--inline">
-          <span className="label">Status</span>
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            {FILTERS.map((f) => (
-              <option key={f} value={f}>
-                {f === 'all' ? 'All' : f}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-
-      {loading && (
-        <p className="loading" role="status">
-          Loading your parcels…
-        </p>
-      )}
+      {loading && <p className="loading">Loading your parcels…</p>}
       {error && (
         <p className="alert alert--error" role="alert">
           {error}
         </p>
       )}
-      {actionError && (
-        <p className="alert alert--error" role="alert">
-          {actionError}
-        </p>
-      )}
 
       {!loading && !error && parcels.length === 0 && (
-        <div className="empty">
-          <p>No parcels yet.</p>
+        <section className="module empty">
+          <h2 className="module__title">No parcels yet</h2>
+          <p className="module__hint">Book your first parcel and its journey will show up here.</p>
           <Link to="/book" className="btn btn--primary">
-            Book your first parcel
+            Book a parcel
           </Link>
-        </div>
-      )}
-      {!loading && !error && parcels.length > 0 && visible.length === 0 && (
-        <p className="empty">No parcels with status “{filter}”.</p>
+        </section>
       )}
 
-      <div className="waybill-list">
-        {visible.map((p) => (
-          <ParcelCard
-            key={p._id}
-            trackingId={p.trackingId}
-            destinationCity={p.destinationCity}
-            weightKg={p.weightKg}
-            serviceType={p.serviceType}
-            status={p.status}
-            charge={p.charge}
-            onCancel={handleCancel}
-            originHub={p.originHubId}
-            bookedAt={p.createdAt}
-            busy={cancellingId === p._id}
-          />
-        ))}
-      </div>
+      {!loading && !error && latest && (
+        <div className="split split--overview">
+          <section className="module latest" aria-labelledby="latest-title">
+            <h2 id="latest-title" className="module__title">
+              Latest parcel
+            </h2>
+            <p className="latest__dest">{latest.destinationCity}</p>
+            <p className="latest__meta">
+              <span className="tracking">{latest.trackingId}</span>
+              {latest.originHubId && <span>from {latest.originHubId.name}</span>}
+            </p>
+            <JourneyTrack status={latest.status} size="large" />
+          </section>
+
+          <section className="module stats" aria-label="Summary">
+            <div className="stat">
+              <p className="stat__value">{inProgress}</p>
+              <p className="stat__label">In progress</p>
+            </div>
+            <div className="stat">
+              <p className="stat__value">{delivered}</p>
+              <p className="stat__label">Delivered</p>
+            </div>
+            <div className="stat">
+              <p className="stat__value">₹{spent}</p>
+              <p className="stat__label">Spent on active and delivered parcels</p>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {!loading && !error && parcels.length > 0 && (
+        <section className="module" aria-labelledby="list-title">
+          <header className="module__head">
+            <h2 id="list-title" className="module__title">
+              Your parcels <span className="count">{visible.length === parcels.length ? parcels.length : `${visible.length} of ${parcels.length}`}</span>
+            </h2>
+            <label className="filter">
+              <span className="visually-hidden">Filter by status</span>
+              <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+                {FILTERS.map((f) => (
+                  <option key={f} value={f}>
+                    {f === 'all' ? 'All statuses' : f}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </header>
+
+          {actionError && (
+            <p className="alert alert--error" role="alert">
+              {actionError}
+            </p>
+          )}
+          {visible.length === 0 && <p className="module__hint">No parcels with status “{filter}”.</p>}
+
+          <div className="parcel-list">
+            {visible.map((p) => (
+              <ParcelCard
+                key={p._id}
+                trackingId={p.trackingId}
+                destinationCity={p.destinationCity}
+                weightKg={p.weightKg}
+                serviceType={p.serviceType}
+                status={p.status}
+                charge={p.charge}
+                onCancel={handleCancel}
+                originHub={p.originHubId}
+                busy={cancellingId === p._id}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

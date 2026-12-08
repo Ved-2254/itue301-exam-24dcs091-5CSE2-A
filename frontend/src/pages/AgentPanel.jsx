@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api, { authHeader, errorMessage } from '../services/api';
+import JourneyTrack from '../components/JourneyTrack';
 
 const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 const nextStatus = (status) => {
@@ -62,18 +63,12 @@ export default function AgentPanel() {
     }
   };
 
+  const counts = FLOW.map((status) => ({ status, count: parcels.filter((p) => p.status === status).length }));
+  const STEP_NAMES = { booked: 'Booked', 'in-transit': 'In transit', 'out-for-delivery': 'Out for delivery', delivered: 'Delivered' };
+
   return (
     <div className="page">
-      <header className="page__head">
-        <h1 className="page__title">{isAdmin ? 'Admin panel' : 'Agent panel'}</h1>
-        <p className="muted">Status updates move one step forward: booked → in-transit → out-for-delivery → delivered.</p>
-      </header>
-
-      {loading && (
-        <p className="loading" role="status">
-          Loading agent data…
-        </p>
-      )}
+      {loading && <p className="loading">Loading dispatch data…</p>}
       {error && (
         <p className="alert alert--error" role="alert">
           {error}
@@ -82,91 +77,102 @@ export default function AgentPanel() {
 
       {!loading && (
         <>
-          <section className="agent-section" aria-labelledby="status-updates">
-            <h2 id="status-updates" className="section-title">
-              Status updates
-            </h2>
-            {parcels.length === 0 ? (
-              <p className="empty">No parcels booked yet.</p>
-            ) : (
-              <div className="table-wrap">
-                <table className="manifest">
-                  <thead>
-                    <tr>
-                      <th scope="col">Tracking ID</th>
-                      <th scope="col">Customer</th>
-                      <th scope="col">Route</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">
-                        <span className="visually-hidden">Action</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parcels.map((p) => {
-                      const next = nextStatus(p.status);
-                      return (
-                        <tr key={p._id}>
-                          <td className="mono">{p.trackingId}</td>
-                          <td>{p.customerId?.name || '—'}</td>
-                          <td>
-                            {p.originHubId?.city || '—'} → {p.destinationCity}
-                          </td>
-                          <td>{p.status}</td>
-                          <td className="manifest__action">
-                            {next && (
-                              <button
-                                type="button"
-                                className="btn btn--outline btn--small"
-                                onClick={() => advance(p)}
-                                disabled={busyId === p._id}
-                              >
-                                Mark {next}
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+          <section className="module stats stats--four" aria-label="Parcels by status">
+            {counts.map(({ status, count }) => (
+              <div className="stat" key={status}>
+                <p className="stat__value">{count}</p>
+                <p className="stat__label">{STEP_NAMES[status]}</p>
               </div>
-            )}
+            ))}
           </section>
 
-          <section className="agent-section" aria-labelledby="hubs-title">
-            <h2 id="hubs-title" className="section-title">
-              Hubs
-            </h2>
-            <ul className="hub-list">
-              {hubs.map((hub) => (
-                <li key={hub._id}>
-                  <span>
-                    <strong>{hub.name}</strong> <span className="muted mono">{hub.pincode}</span>
-                  </span>
-                  <span className={hub.isOperational ? 'hub-state hub-state--on' : 'hub-state'}>
-                    {hub.isOperational ? 'Operational' : 'Closed'}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn--outline btn--small"
-                    onClick={() => toggleHub(hub)}
-                    disabled={busyId === hub._id}
-                  >
-                    {hub.isOperational ? 'Close hub' : 'Reopen hub'}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <div className="split split--dispatch">
+            <section className="module" aria-labelledby="queue-title">
+              <header className="module__head">
+                <h2 id="queue-title" className="module__title">
+                  Status updates <span className="count">{parcels.length}</span>
+                </h2>
+              </header>
+              <p className="module__hint">Each parcel moves one step forward at a time.</p>
+              {parcels.length === 0 ? (
+                <p className="module__hint">No parcels booked yet.</p>
+              ) : (
+                <ul className="queue">
+                  {parcels.map((p) => {
+                    const next = nextStatus(p.status);
+                    return (
+                      <li key={p._id} className="queue__row">
+                        <div className="queue__identity">
+                          <p className="queue__dest">
+                            {p.originHubId?.city || '–'} to {p.destinationCity}
+                          </p>
+                          <p className="queue__meta">
+                            <span className="tracking">{p.trackingId}</span>
+                            <span>{p.customerId?.name || 'Unknown customer'}</span>
+                          </p>
+                        </div>
+                        <JourneyTrack status={p.status} />
+                        <div className="queue__action">
+                          {next && (
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--small"
+                              onClick={() => advance(p)}
+                              disabled={busyId === p._id}
+                            >
+                              Mark {STEP_NAMES[next].toLowerCase()}
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <aside className="module" aria-labelledby="hubs-title">
+              <h2 id="hubs-title" className="module__title">
+                Hubs
+              </h2>
+              <p className="module__hint">Closed hubs cannot accept new bookings.</p>
+              <ul className="hub-list">
+                {hubs.map((hub) => (
+                  <li key={hub._id}>
+                    <div>
+                      <p className="hub-list__name">{hub.name}</p>
+                      <p className="hub-list__meta">
+                        <span>
+                          <span className={hub.isOperational ? 'dot dot--green' : 'dot dot--grey'} aria-hidden="true" />
+                          {hub.isOperational ? 'Operational' : 'Closed'}
+                        </span>
+                        <span>{hub.city} {hub.pincode}</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn--quiet btn--small"
+                      onClick={() => toggleHub(hub)}
+                      disabled={busyId === hub._id}
+                    >
+                      {hub.isOperational ? 'Close' : 'Reopen'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          </div>
 
           {isAdmin && (
-            <section className="agent-section" aria-labelledby="accounts-title">
-              <h2 id="accounts-title" className="section-title">
-                Accounts
-              </h2>
+            <section className="module" aria-labelledby="accounts-title">
+              <header className="module__head">
+                <h2 id="accounts-title" className="module__title">
+                  Accounts <span className="count">{accounts.length}</span>
+                </h2>
+              </header>
+              <p className="module__hint">Visible to admins only. Staff accounts are created by the seed script.</p>
               <div className="table-wrap">
-                <table className="manifest">
+                <table className="data-table">
                   <thead>
                     <tr>
                       <th scope="col">Name</th>
@@ -180,12 +186,12 @@ export default function AgentPanel() {
                     {accounts.map((a) => (
                       <tr key={a._id}>
                         <td>{a.name}</td>
-                        <td className="mono">{a.email}</td>
-                        <td className="mono">{a.phone || '—'}</td>
+                        <td>{a.email}</td>
+                        <td className="num">{a.phone || '–'}</td>
                         <td>
-                          <span className="role-tag role-tag--light">{a.role}</span>
+                          <span className="role-tag">{a.role}</span>
                         </td>
-                        <td>{new Date(a.createdAt).toLocaleDateString()}</td>
+                        <td className="num">{new Date(a.createdAt).toLocaleDateString()}</td>
                       </tr>
                     ))}
                   </tbody>

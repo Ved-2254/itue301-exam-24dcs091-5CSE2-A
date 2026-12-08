@@ -32,12 +32,13 @@ itue301-exam-24dcs091/
 │   └── server.js                      entry point
 ├── frontend/
 │   └── src/
-│       ├── components/                NavBar, ParcelCard, ProtectedRoute
+│       ├── components/                NavBar (icon rail), TopBar, ParcelCard, JourneyTrack, ProtectedRoute, Icon
 │       ├── context/AuthContext.jsx    { customer, token, role } + login() / logout()
 │       ├── pages/                     LoginPage, BookParcelPage, MyParcelsPage, AgentPanel (lazy)
 │       ├── services/api.js            axios instance (VITE_API_URL)
 │       └── utils/charge.js            client-side estimate
-└── docs/PLAN.md                       analysis, requirements (FR/NFR/SEC/API IDs), architecture, design brief
+├── docs/PLAN.md                       analysis, requirements (FR/NFR/SEC/API IDs), architecture
+└── docs/DESIGN.md                     design brief for the dashboard layout
 ```
 
 ---
@@ -256,10 +257,12 @@ Suppose SwiftParcel runs 3 backend instances behind a load balancer:
   - A 401 calls `logout()` and redirects to `/`.
   - The status filter uses `.filter()` at render time, with no new request.
   - Cancel PATCHes the parcel and replaces only that parcel in state.
-- **Design:**
-  - A "printed waybill" system: paper and ink colours, square 2px-bordered labels.
-  - Archivo (condensed) for headings, with IBM Plex Mono for tracking IDs, weights and money.
-  - One vermilion accent for EXPRESS and hover states. No gradients or shadows. Responsive down to 375px.
+- **Design** (full brief in `docs/DESIGN.md`):
+  - A dispatch-board layout: a slim icon rail, a top bar, and modules separated by 1px lines instead of boxed cards.
+  - Generous whitespace, a white canvas, and one high-vis amber accent.
+  - The Onest typeface with tabular figures.
+  - The signature element is the **journey track**, a four-step line showing booked → in transit → out for delivery → delivered.
+  - No gradients or shadows. Responsive down to 375px, where the rail becomes a bottom tab bar.
 
 ---
 
