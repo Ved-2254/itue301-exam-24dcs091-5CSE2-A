@@ -4,6 +4,7 @@ const Hub = require('../models/Hub');
 const Customer = require('../models/Customer');
 const AppError = require('../utils/AppError');
 const calculateCharge = require('../utils/charge');
+const parcelEvents = require('../events/parcelEvents');
 
 // The only allowed order. A move is valid only when newIndex === currentIndex + 1.
 const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
@@ -30,7 +31,16 @@ const createParcel = async (req, res) => {
     charge: calculateCharge(weightKg, serviceType), // any charge sent by the client is ignored
   });
 
+  const customer = await Customer.findById(req.user.id).select('email').lean();
+
   res.status(201).json({ success: true, data: parcel });
+
+  // Fire-and-forget: the 201 is already sent; the listener does its 2s work in the background.
+  parcelEvents.emit('parcel-booked', {
+    trackingId: parcel.trackingId,
+    destinationCity: parcel.destinationCity,
+    email: customer ? customer.email : 'unknown',
+  });
 };
 
 // GET /api/v1/parcels/my  (customer)

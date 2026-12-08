@@ -6,6 +6,9 @@ const requestLogger = require('./middleware/requestLogger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
+// Register event listeners once, at start-up.
+require('./listeners/notificationListener');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
