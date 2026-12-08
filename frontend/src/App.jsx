@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import NavBar from './components/NavBar';
 import TopBar from './components/TopBar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -13,13 +13,15 @@ const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
 export default function App() {
   const { token } = useAuth();
+  const { pathname } = useLocation();
 
   return (
     <div className={token ? 'shell' : 'shell shell--public'}>
       {token && <NavBar />}
       <div className="shell__main">
         {token && <TopBar />}
-        <main>
+        {/* key = pathname: the wrapper remounts on navigation, so the page-in animation plays again */}
+        <main key={pathname} className={token ? 'route-view' : undefined}>
           <Routes>
             <Route path="/" element={<LoginPage />} />
             <Route

@@ -474,19 +474,48 @@ select {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
+  --bar: 6px;
 }
 
+/* Each step is a grey base line; ::after is the coloured fill that grows in. */
 .journey__step {
-  height: 6px;
-  border-radius: 6px;
+  position: relative;
+  height: var(--bar);
+}
+
+.journey__step::before,
+.journey__step::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--bar);
+  border-radius: var(--bar);
+}
+
+.journey__step::before {
   background: var(--line);
 }
 
-.journey__step.is-done {
+.journey__step::after {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.journey__step.is-done::after,
+.journey__step.is-current::after {
+  transform: scaleX(1);
+  animation: step-fill 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Steps fill one after another, like the parcel moving along the route. */
+  animation-delay: calc(180ms + var(--i, 0) * 120ms);
+}
+
+.journey__step.is-done::after {
   background: var(--ink);
 }
 
-.journey__step.is-current {
+.journey__step.is-current::after {
   background: var(--amber);
 }
 
@@ -498,38 +527,29 @@ select {
 }
 
 /* Hatched track: the parcel left the flow. */
-.journey--cancelled .journey__step {
+.journey--cancelled .journey__step::before {
   background: repeating-linear-gradient(135deg, var(--line) 0 4px, var(--canvas) 4px 7px);
 }
 
 .journey--large .journey__steps {
   gap: 6px;
+  --bar: 10px;
 }
 
 .journey--large .journey__step {
   height: auto;
-  padding-top: var(--s4);
-  background: none;
-  border-top: 10px solid var(--line);
-  border-radius: 0;
+  padding-top: calc(var(--bar) + var(--s4));
 }
 
-.journey--large .journey__step.is-done {
-  border-top-color: var(--ink);
-}
-
-.journey--large .journey__step.is-current {
-  border-top-color: var(--amber);
-}
-
-.journey--large.journey--cancelled .journey__step {
-  background: none;
-  border-top-style: dashed;
+.journey--large .journey__step::before,
+.journey--large .journey__step::after {
+  border-radius: 2px;
 }
 
 .journey--large .journey__label {
   font-size: var(--fs-sm);
   color: var(--slate);
+  transition: color 300ms ease;
 }
 
 .journey--large .is-done .journey__label,
@@ -1193,5 +1213,165 @@ select {
   .filter,
   .filter select {
     width: 100%;
+  }
+}
+
+/* ---------- motion ----------
+   One orchestrated moment on load (page settles, then journey tracks fill),
+   plus feedback that answers the user's own actions. Nothing loops. */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes step-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bar-in {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Page load / route change: the whole page settles as one unit (not per section). */
+.route-view {
+  animation: page-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Login: headline first, then the track draws itself. */
+.login__intro > * {
+  animation: page-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.login__headline {
+  animation-delay: 60ms;
+}
+.login__lede {
+  animation-delay: 120ms;
+}
+.login__intro .journey {
+  animation-delay: 160ms;
+}
+.login__intro .journey .journey__step::after {
+  animation-delay: calc(420ms + var(--i, 0) * 160ms);
+}
+.login__rates {
+  animation-delay: 220ms;
+}
+.login__form {
+  animation: page-in 520ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Controls: quick, quiet responses to hover, press and focus. */
+.btn,
+.rail__link,
+.link-button,
+.service__option,
+.filter select,
+.field input,
+.field select {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 120ms ease;
+}
+
+.btn:active:not(:disabled),
+.rail__link:active {
+  transform: scale(0.97);
+}
+
+.btn--primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 4px var(--mist);
+}
+
+.btn--secondary:hover:not(:disabled),
+.btn--quiet:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.link-button:hover {
+  text-decoration-color: var(--amber);
+}
+
+.field input:not([type='radio']):focus,
+.field select:focus,
+.filter select:focus {
+  box-shadow: 0 0 0 4px var(--mist);
+}
+
+.service__option:hover {
+  border-color: var(--slate);
+}
+
+.rail__link.active::before {
+  animation: bar-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Feedback that something changed because of what the user did. */
+.estimate__total strong {
+  display: inline-block;
+  animation: tick 220ms ease-out;
+}
+
+.confirmation,
+.alert {
+  animation: reveal 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.status-pill,
+.dot,
+.hub-list__meta {
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

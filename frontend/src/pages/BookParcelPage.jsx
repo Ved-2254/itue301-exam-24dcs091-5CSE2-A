@@ -143,7 +143,7 @@ export default function BookParcelPage() {
           </h2>
           <p className="estimate__total">
             <span className="estimate__label">Estimated charge: </span>
-            <strong>₹{estimate ?? '__'}</strong>
+            <strong key={estimate ?? 'none'}>₹{estimate ?? '__'}</strong>
           </p>
           <dl className="estimate__lines">
             <div>

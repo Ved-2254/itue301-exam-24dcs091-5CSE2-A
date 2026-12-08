@@ -75,3 +75,20 @@ Content is left-aligned; numbers are right-aligned in their columns.
 - **Big numeric hero:** my first idea for My parcels was "a big count of parcels" like the reference's "86". That is the generic stat-hero default, so I replaced it with the latest parcel and its journey track, and made the stats a small secondary strip.
 - **Accent colour:** my first accent was a blue. Blue/purple is the banned AI default, so I chose high-vis amber, taken from courier vests and parcel tape.
 - **Data typeface:** my first draft used monospace for data, which is a listed tell. Tabular figures in Onest do the same job.
+
+## Motion
+
+There is one orchestrated moment on load, plus feedback that answers the user's own actions. Nothing loops.
+
+- **Page load / route change:** the whole page settles as one unit (380ms fade and an 8px rise), not section by section. Then each journey track fills step by step, 120ms apart, like the parcel moving along its route.
+- **Login:** headline, text, journey track (drawing itself), rate card, then form, in sequence.
+- **Controls:**
+  - Buttons, inputs and rail links ease their colours over 180ms.
+  - Secondary buttons lift 1px on hover; every button scales to 97% when pressed.
+  - Inputs get a soft focus ring, and the rail's active marker grows in.
+- **Feedback:**
+  - The estimate ticks when its value changes.
+  - The booking confirmation and alerts slide in.
+  - A newly advanced status fills its step.
+  - Status pills fade to their new colour.
+- **Reduced motion:** with `prefers-reduced-motion: reduce`, every animation and transition is effectively turned off.

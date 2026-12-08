@@ -15,6 +15,7 @@ export default function JourneyTrack({ status, size = 'small' }) {
         {STEPS.map((step, i) => (
           <li
             key={step}
+            style={{ '--i': i }}
             className={[
               'journey__step',
               // Delivered is complete: every step is filled. Otherwise the current step is highlighted.
