@@ -1023,6 +1023,184 @@ select {
   white-space: nowrap;
 }
 
+/* ---------- custom dropdown (components/Select.jsx) ---------- */
+
+.select {
+  position: relative;
+}
+
+.select__button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 46px;
+  padding: var(--s2) var(--s3) var(--s2) var(--s4);
+  background: var(--mist);
+  border: 1px solid var(--mist);
+  border-radius: var(--radius);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.select__button:hover:not(:disabled) {
+  border-color: var(--line);
+}
+
+.select__button:focus-visible,
+.select.is-open .select__button {
+  outline: none;
+  background: var(--canvas);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--mist);
+}
+
+.select__button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.select.is-invalid .select__button {
+  border-color: var(--danger);
+}
+
+.select__value,
+.select__placeholder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select__placeholder {
+  color: var(--slate);
+}
+
+.select__chevron {
+  flex: none;
+  color: var(--slate);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.select.is-open .select__chevron {
+  transform: rotate(180deg);
+}
+
+/* Pill variant: the status filter in a module header. */
+.select--pill .select__button {
+  min-height: 38px;
+  min-width: 200px;
+  padding-left: var(--s4);
+  border-radius: 999px;
+  background: var(--canvas);
+  border-color: var(--line);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.select__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 220px;
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  /* The one elevated surface in the UI: it floats above the page, so it needs separation. */
+  box-shadow: 0 12px 32px -12px rgba(31, 35, 41, 0.22);
+  animation: list-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+
+.select--pill .select__list {
+  left: auto;
+  right: 0;
+}
+
+@keyframes list-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.select__option {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 9px var(--s3);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.select__option.is-active {
+  background: var(--mist);
+}
+
+.select__option.is-selected {
+  font-weight: 600;
+}
+
+.select__option.is-disabled {
+  cursor: not-allowed;
+  color: var(--grey);
+}
+
+.select__option-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.select__hint {
+  color: var(--slate);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.select__option.is-disabled .select__hint {
+  color: var(--grey);
+}
+
+.select__check {
+  flex: none;
+  color: var(--ink);
+}
+
+.select .dot {
+  margin-right: 0;
+  flex: none;
+}
+
+.dot--blue {
+  background: var(--blue);
+}
+
+.dot--orange {
+  background: var(--orange);
+}
+
+.dot--purple {
+  background: var(--purple);
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 1180px) {
@@ -1211,8 +1389,12 @@ select {
   }
 
   .filter,
-  .filter select {
+  .select--pill .select__button {
     width: 100%;
+  }
+
+  .select--pill .select__list {
+    left: 0;
   }
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api, { authHeader, errorMessage } from '../services/api';
+import Select from '../components/Select';
 import { BASE_CHARGE, EXPRESS_MULTIPLIER, PER_KG, calculateCharge } from '../utils/charge';
 
 const EMPTY_FORM = { originHubId: '', destinationCity: '', weightKg: '', serviceType: 'standard' };
@@ -15,6 +16,7 @@ export default function BookParcelPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [booked, setBooked] = useState(null);
+  const [hubMissing, setHubMissing] = useState(false);
 
   useEffect(() => {
     api
@@ -34,6 +36,11 @@ export default function BookParcelPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    // The custom dropdown is not a native <select>, so "required" is checked here.
+    if (!form.originHubId) {
+      setHubMissing(true);
+      return;
+    }
     setSubmitting(true);
     try {
       const { data } = await api.post(
@@ -75,18 +82,30 @@ export default function BookParcelPage() {
           <p className="module__hint">The server confirms the final charge when you book.</p>
 
           <form className="book-form" onSubmit={handleSubmit}>
-            <label className="field">
-              <span className="field__label">Origin hub</span>
-              <select name="originHubId" value={form.originHubId} onChange={update} required disabled={hubsLoading}>
-                <option value="">{hubsLoading ? 'Loading hubs…' : 'Select a hub'}</option>
-                {hubs.map((hub) => (
-                  <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
-                    {hub.name}, {hub.city} {hub.isOperational ? '' : '(not operational)'}
-                  </option>
-                ))}
-              </select>
+            <div className="field">
+              <span className="field__label" id="hub-label">
+                Origin hub
+              </span>
+              <Select
+                label="Origin hub"
+                placeholder={hubsLoading ? 'Loading hubs…' : 'Choose where you drop it off'}
+                disabled={hubsLoading}
+                invalid={hubMissing}
+                value={form.originHubId}
+                onChange={(id) => {
+                  setForm({ ...form, originHubId: id });
+                  setHubMissing(false);
+                }}
+                options={hubs.map((hub) => ({
+                  value: hub._id,
+                  label: hub.name,
+                  hint: hub.isOperational ? `${hub.city} ${hub.pincode}` : `${hub.city}: not operational, cannot accept parcels`,
+                  disabled: !hub.isOperational,
+                }))}
+              />
+              {hubMissing && <span className="field__error">Choose an origin hub.</span>}
               {hubsError && <span className="field__error">{hubsError}</span>}
-            </label>
+            </div>
 
             <label className="field">
               <span className="field__label">Destination city</span>

@@ -2,10 +2,19 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import JourneyTrack from '../components/JourneyTrack';
 import ParcelCard from '../components/ParcelCard';
+import Select from '../components/Select';
 import { useAuth } from '../context/AuthContext';
 import api, { authHeader, errorMessage } from '../services/api';
 
-const FILTERS = ['all', 'booked', 'in-transit', 'out-for-delivery', 'delivered', 'cancelled'];
+// Status filter options; tone matches the status pill colour.
+const FILTERS = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'booked', label: 'Booked', tone: 'blue' },
+  { value: 'in-transit', label: 'In transit', tone: 'orange' },
+  { value: 'out-for-delivery', label: 'Out for delivery', tone: 'purple' },
+  { value: 'delivered', label: 'Delivered', tone: 'green' },
+  { value: 'cancelled', label: 'Cancelled', tone: 'grey' },
+];
 
 export default function MyParcelsPage() {
   const { token, logout } = useAuth();
@@ -122,16 +131,9 @@ export default function MyParcelsPage() {
             <h2 id="list-title" className="module__title">
               Your parcels <span className="count">{visible.length === parcels.length ? parcels.length : `${visible.length} of ${parcels.length}`}</span>
             </h2>
-            <label className="filter">
-              <span className="visually-hidden">Filter by status</span>
-              <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-                {FILTERS.map((f) => (
-                  <option key={f} value={f}>
-                    {f === 'all' ? 'All statuses' : f}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="filter">
+              <Select label="Filter by status" variant="pill" value={filter} onChange={setFilter} options={FILTERS} />
+            </div>
           </header>
 
           {actionError && (
@@ -139,7 +141,9 @@ export default function MyParcelsPage() {
               {actionError}
             </p>
           )}
-          {visible.length === 0 && <p className="module__hint">No parcels with status “{filter}”.</p>}
+          {visible.length === 0 && (
+            <p className="module__hint">No parcels are {FILTERS.find((f) => f.value === filter)?.label.toLowerCase()}.</p>
+          )}
 
           <div className="parcel-list">
             {visible.map((p) => (
