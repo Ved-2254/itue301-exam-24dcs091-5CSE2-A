@@ -10,22 +10,27 @@ const nextStatus = (status) => {
 
 // Loaded with React.lazy, so this file ships as its own JS chunk, fetched only on /agent.
 export default function AgentPanel() {
-  const { token } = useAuth();
+  const { token, role } = useAuth();
+  const isAdmin = role === 'admin';
   const [parcels, setParcels] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [hubs, setHubs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
-    Promise.all([api.get('/parcels', authHeader(token)), api.get('/hubs')])
-      .then(([p, h]) => {
+    const requests = [api.get('/parcels', authHeader(token)), api.get('/hubs')];
+    if (isAdmin) requests.push(api.get('/customers', authHeader(token))); // admin-only endpoint
+    Promise.all(requests)
+      .then(([p, h, c]) => {
         setParcels(p.data.data);
         setHubs(h.data.data);
+        if (c) setAccounts(c.data.data);
       })
       .catch((err) => setError(errorMessage(err, 'Unable to load agent data.')))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, isAdmin]);
 
   const advance = async (parcel) => {
     setBusyId(parcel._id);
@@ -60,7 +65,7 @@ export default function AgentPanel() {
   return (
     <div className="page">
       <header className="page__head">
-        <h1 className="page__title">Agent panel</h1>
+        <h1 className="page__title">{isAdmin ? 'Admin panel' : 'Agent panel'}</h1>
         <p className="muted">Status updates move one step forward: booked → in-transit → out-for-delivery → delivered.</p>
       </header>
 
@@ -154,6 +159,40 @@ export default function AgentPanel() {
               ))}
             </ul>
           </section>
+
+          {isAdmin && (
+            <section className="agent-section" aria-labelledby="accounts-title">
+              <h2 id="accounts-title" className="section-title">
+                Accounts
+              </h2>
+              <div className="table-wrap">
+                <table className="manifest">
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Email</th>
+                      <th scope="col">Phone</th>
+                      <th scope="col">Role</th>
+                      <th scope="col">Joined</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accounts.map((a) => (
+                      <tr key={a._id}>
+                        <td>{a.name}</td>
+                        <td className="mono">{a.email}</td>
+                        <td className="mono">{a.phone || '—'}</td>
+                        <td>
+                          <span className="role-tag role-tag--light">{a.role}</span>
+                        </td>
+                        <td>{new Date(a.createdAt).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>

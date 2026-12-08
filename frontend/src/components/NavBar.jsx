@@ -25,7 +25,9 @@ export default function NavBar() {
                 <NavLink to="/my-parcels">My parcels</NavLink>
               </>
             )}
-            {role === 'agent' && <NavLink to="/agent">Agent panel</NavLink>}
+            {(role === 'agent' || role === 'admin') && (
+              <NavLink to="/agent">{role === 'admin' ? 'Admin panel' : 'Agent panel'}</NavLink>
+            )}
           </nav>
         )}
 

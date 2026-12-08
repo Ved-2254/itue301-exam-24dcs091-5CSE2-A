@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api, { errorMessage } from '../services/api';
 
-const homeFor = (role) => (role === 'agent' ? '/agent' : '/my-parcels');
+const homeFor = (role) => (role === 'agent' || role === 'admin' ? '/agent' : '/my-parcels');
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();

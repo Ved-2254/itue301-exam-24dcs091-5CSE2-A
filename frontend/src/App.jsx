@@ -19,7 +19,7 @@ export default function App() {
           <Route
             path="/book"
             element={
-              <ProtectedRoute role="customer">
+              <ProtectedRoute roles={['customer']}>
                 <BookParcelPage />
               </ProtectedRoute>
             }
@@ -27,7 +27,7 @@ export default function App() {
           <Route
             path="/my-parcels"
             element={
-              <ProtectedRoute role="customer">
+              <ProtectedRoute roles={['customer']}>
                 <MyParcelsPage />
               </ProtectedRoute>
             }
@@ -35,7 +35,7 @@ export default function App() {
           <Route
             path="/agent"
             element={
-              <ProtectedRoute role="agent">
+              <ProtectedRoute roles={['agent', 'admin']}>
                 <Suspense fallback={<p className="loading" role="status">Loading agent tools…</p>}>
                   <AgentPanel />
                 </Suspense>

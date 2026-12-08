@@ -1,5 +1,4 @@
-// Seeds 3 hubs (one not operational) and one delivery agent.
-// The agent's role is written straight into MongoDB: the register endpoint can only create customers.
+// Seeds 3 hubs (one not operational), one delivery agent and one admin.
 require('dotenv').config({ quiet: true });
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
@@ -20,17 +19,19 @@ const run = async () => {
     await Hub.updateOne({ name: hub.name }, { $set: hub }, { upsert: true, runValidators: true });
   }
 
-  const { SEED_AGENT_EMAIL: email, SEED_AGENT_PASSWORD: password } = process.env;
-  if (email && password) {
+  // Staff accounts get their role written directly: the register endpoint only creates customers.
+  const staff = [
+    { role: 'agent', name: 'Delivery Agent', phone: '9000000001', email: process.env.SEED_AGENT_EMAIL, password: process.env.SEED_AGENT_PASSWORD },
+    { role: 'admin', name: 'SwiftParcel Admin', phone: '9000000002', email: process.env.SEED_ADMIN_EMAIL, password: process.env.SEED_ADMIN_PASSWORD },
+  ];
+  for (const { email, password, ...rest } of staff) {
+    if (!email || !password) {
+      console.log(`SEED_${rest.role.toUpperCase()}_EMAIL / _PASSWORD not set: skipped ${rest.role} account`);
+      continue;
+    }
     const hash = await bcrypt.hash(password, 10);
-    await Customer.updateOne(
-      { email },
-      { $set: { name: 'Delivery Agent', email, password: hash, phone: '9000000001', role: 'agent' } },
-      { upsert: true }
-    );
-    console.log(`Agent account ready: ${email}`);
-  } else {
-    console.log('SEED_AGENT_EMAIL / SEED_AGENT_PASSWORD not set: skipped agent account');
+    await Customer.updateOne({ email }, { $set: { ...rest, email, password: hash } }, { upsert: true });
+    console.log(`${rest.role} account ready: ${email}`);
   }
 
   await Promise.all([Customer.syncIndexes(), Hub.syncIndexes(), Parcel.syncIndexes()]);

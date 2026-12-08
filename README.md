@@ -6,6 +6,7 @@ Roll number: **24DCS091**
 SwiftParcel used to book parcels over the phone and track them in a spreadsheet. This web platform replaces that:
 - Customers book and track their own parcels.
 - Delivery agents move parcels through a strict, forward-only status flow.
+- Admins have every agent permission plus an overview of all accounts.
 - The hub list, read on every booking, is served from an in-memory cache.
 - Booking notifications run in the background, so the API is never blocked.
 
@@ -19,15 +20,15 @@ SwiftParcel used to book parcels over the phone and track them in a spreadsheet.
 itue301-exam-24dcs091/
 ├── backend/
 │   ├── config/db.js                   Mongoose connection (MONGO_URI)
-│   ├── controllers/                   auth, hub, parcel handlers
+│   ├── controllers/                   auth, hub, parcel, customer handlers
 │   ├── events/parcelEvents.js         custom EventEmitter (shared instance)
 │   ├── listeners/notificationListener.js   handles 'parcel-booked' (2s simulated SMS)
 │   ├── middleware/                    requestLogger, authGuard, authorize, validateParcel, notFound, errorHandler
 │   ├── models/                        Customer, Hub, Parcel
-│   ├── routes/                        /api/v1/auth, /api/v1/hubs, /api/v1/parcels
-│   ├── scripts/                       smokeTest.mjs, measureCache.mjs
+│   ├── routes/                        /api/v1/auth, /api/v1/hubs, /api/v1/parcels, /api/v1/customers
+│   ├── scripts/                       smokeTest.mjs, roleTest.mjs, measureCache.mjs
 │   ├── utils/                         cache.js, charge.js, AppError.js
-│   ├── seed.js                        3 hubs + agent account
+│   ├── seed.js                        3 hubs + agent and admin accounts
 │   └── server.js                      entry point
 ├── frontend/
 │   └── src/
@@ -55,7 +56,7 @@ itue301-exam-24dcs091/
 cd backend
 npm install
 cp .env.example .env      # then fill in JWT_SECRET and the seed passwords
-npm run seed              # 3 hubs (Vadodara Depot is non-operational) + agent account
+npm run seed              # 3 hubs (Vadodara Depot is non-operational) + agent and admin accounts
 npm start                 # = node server.js  ->  http://localhost:5000
 ```
 
@@ -66,12 +67,14 @@ npm start                 # = node server.js  ->  http://localhost:5000
 | `JWT_SECRET` | Long random string used to sign tokens |
 | `CLIENT_ORIGIN` | Allowed CORS origin (`http://localhost:5173`) |
 | `SEED_AGENT_EMAIL` / `SEED_AGENT_PASSWORD` | Login for the agent account created by `npm run seed` |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Login for the admin account created by `npm run seed` |
 | `DEMO_CUSTOMER_EMAIL` / `DEMO_CUSTOMER_PASSWORD` | Optional demo customer, for screenshots |
 
-The agent account is created by the seed script, which writes `role: 'agent'` directly to MongoDB. `POST /auth/register` always creates a `customer` and ignores any `role` the client sends.
+The agent and admin accounts are created by the seed script, which writes their role directly to MongoDB. `POST /auth/register` always creates a `customer` and ignores any `role` the client sends.
 
 Other scripts (run them while the server is running):
 - `npm run smoke` runs 39 endpoint checks covering 200/201/400/401/403/404/409.
+- `npm run roles` runs 28 checks of the customer / agent / admin permission matrix.
 - `npm run measure` records the cache MISS/HIT timings.
 
 ### Frontend
@@ -92,12 +95,13 @@ npm run build             # production build into dist/
 | POST | `/auth/register` | Public | 201 | 400 validation, 409 email exists |
 | POST | `/auth/login` | Public | 200 + JWT `{id, role}`, 1h | 400, 401 |
 | GET | `/hubs` | Public | 200, header `X-Cache: MISS/HIT` | |
-| PATCH | `/hubs/:id` | Agent | 200 (toggles `isOperational`, clears cache) | 401, 403, 404, 400 bad id |
+| PATCH | `/hubs/:id` | Agent, Admin | 200 (toggles `isOperational`, clears cache) | 401, 403, 404, 400 bad id |
 | POST | `/parcels` | Customer | 201 | 400 (body/hub), 401, 403 |
 | GET | `/parcels/my` | Customer | 200 (newest first, hub populated) | 401, 403 |
 | PATCH | `/parcels/:id/cancel` | Owner only | 200 | 400 not booked, 403 not owner, 404 |
-| PATCH | `/parcels/:id/status` | Agent | 200 (body `{ "status": "<next>" }`) | 400 skip/backward, 403, 404 |
-| GET | `/parcels` | Agent | 200 (all parcels, used by AgentPanel) | 401, 403 |
+| PATCH | `/parcels/:id/status` | Agent, Admin | 200 (body `{ "status": "<next>" }`) | 400 skip/backward, 403, 404 |
+| GET | `/parcels` | Agent, Admin | 200 (all parcels, used by AgentPanel) | 401, 403 |
+| GET | `/customers` | Admin | 200 (all accounts, no password hashes) | 401, 403 |
 
 **Middleware pipeline** (order matters):
 
@@ -126,6 +130,22 @@ requestLogger → cors → express.json() → routers [authGuard → authorize(r
 - **Cancel:** allowed only while the status is `booked`.
 - **Status moves:** use `FLOW = ['booked','in-transit','out-for-delivery','delivered']`. A move is accepted only when `newIndex === currentIndex + 1`. A cancelled parcel cannot move.
 - **Index:** `Parcel` has the compound index `{ customerId: 1, createdAt: -1 }`, which serves `GET /parcels/my` (filter by customer, sort newest first).
+
+### Roles and permissions
+
+| Action | Customer | Agent | Admin |
+|---|:-:|:-:|:-:|
+| Book a parcel (`POST /parcels`) | ✅ | ❌ 403 | ❌ 403 |
+| List own parcels (`GET /parcels/my`) | ✅ | ❌ 403 | ❌ 403 |
+| Cancel a parcel (`PATCH /parcels/:id/cancel`) | ✅ own only | ❌ 403 (not owner) | ❌ 403 (not owner) |
+| List all parcels (`GET /parcels`) | ❌ 403 | ✅ | ✅ |
+| Advance status (`PATCH /parcels/:id/status`) | ❌ 403 | ✅ | ✅ |
+| Toggle hub (`PATCH /hubs/:id`) | ❌ 403 | ✅ | ✅ |
+| List accounts (`GET /customers`) | ❌ 403 | ❌ 403 | ✅ |
+
+- **Admin is a supervisor role.** It has every agent permission plus the account overview.
+- **Some rules apply to admins too.** Cancelling stays owner-only, as the brief requires, and the forward-only status rule still applies to admins.
+- **Every cell is tested** by `npm run roles`: 28 checks, all passing.
 
 ### Richardson Maturity Model: Level 2
 The API uses separate resource URIs (`/hubs`, `/parcels/:id`) and the correct HTTP verbs (GET, POST, PATCH) with meaningful status codes (200, 201, 400, 401, 403, 404, 409, 500). It does not return hypermedia links (HATEOAS) that tell the client what it can do next, so it does not reach Level 3.
@@ -215,9 +235,9 @@ Suppose SwiftParcel runs 3 backend instances behind a load balancer:
 | Route | Component | Guard |
 |---|---|---|
 | `/` | LoginPage (login + register) | Logged-in users are redirected to their home page |
-| `/book` | BookParcelPage | `ProtectedRoute role="customer"` |
-| `/my-parcels` | MyParcelsPage | `ProtectedRoute role="customer"` |
-| `/agent` | AgentPanel (lazy) | `ProtectedRoute role="agent"`; a non-agent is sent to `/my-parcels` |
+| `/book` | BookParcelPage | `ProtectedRoute roles={['customer']}` |
+| `/my-parcels` | MyParcelsPage | `ProtectedRoute roles={['customer']}` |
+| `/agent` | AgentPanel (lazy) | `ProtectedRoute roles={['agent','admin']}`; a customer is sent to `/my-parcels`. Admins also see an Accounts table |
 
 - **`AuthContext`** holds `{ customer, token, role }` plus `login()` and `logout()`, and persists them in `localStorage`. `ProtectedRoute` redirects to `/` when there is no token.
 - **`ParcelCard`** is presentational:
@@ -248,7 +268,7 @@ Suppose SwiftParcel runs 3 backend instances behind a load balancer:
 Each verified milestone is its own commit, using Conventional Commit messages: `chore`, `feat(db)`, `feat(api)`, `feat(ui)`, `perf(ui)` and `docs`. `.env` files are ignored; only the `.env.example` files are committed.
 
 ## 9. Known limitations
-- The admin role exists in the schema but has no admin screens (the brief does not require any).
+- Admins cannot create or deactivate accounts from the UI; the Accounts section is read-only.
 - The JWT is stored in `localStorage` for simplicity. In production, an httpOnly cookie would reduce XSS exposure.
 - No rate limiting on `/auth/login`. In production, add `express-rate-limit`.
 - The notification is simulated with a delay, and no real SMS is sent.

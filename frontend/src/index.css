@@ -235,6 +235,11 @@ select {
   padding: 1px var(--s2);
 }
 
+.role-tag--light {
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+
 .navbar .btn--ghost {
   color: var(--paper);
   border-color: var(--ink-faint);
