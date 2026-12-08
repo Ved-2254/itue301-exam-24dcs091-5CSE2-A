@@ -49,7 +49,7 @@ export default function ParcelCard({
         <div>
           <dt>Service</dt>
           <dd>
-            {serviceType === 'express' ? <span className="express-tag">Express</span> : 'Standard'}
+            {serviceType === 'express' ? <span className="express-tag">EXPRESS</span> : 'Standard'}
           </dd>
         </div>
         <div>

@@ -546,35 +546,39 @@ select {
   gap: var(--s2);
   padding: 4px var(--s3) 4px 10px;
   border-radius: 999px;
-  background: var(--mist);
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-/* The dot carries the status colour; the text stays ink for legibility. */
 .status-pill::before {
   content: '';
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--grey);
+  background: currentColor;
 }
 
-.status-pill--blue::before {
-  background: var(--blue);
+/* Colour map: each status gets a tinted pill with text and dot in its colour. */
+.status-pill--blue {
+  background: #e3ecfb;
+  color: #1f56b3;
 }
-.status-pill--orange::before {
-  background: var(--orange);
+.status-pill--orange {
+  background: #fdecd6;
+  color: #a35700;
 }
-.status-pill--purple::before {
-  background: var(--purple);
+.status-pill--purple {
+  background: #eee6f8;
+  color: #6639ad;
 }
-.status-pill--green::before {
-  background: var(--green);
+.status-pill--green {
+  background: #e0f2e8;
+  color: #17774a;
 }
 .status-pill--grey {
-  color: var(--slate);
+  background: #eceef1;
+  color: #5f6671;
 }
 
 .express-tag {
@@ -583,8 +587,9 @@ select {
   border-radius: 6px;
   background: var(--amber-soft);
   color: #7a5200;
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .role-tag {
